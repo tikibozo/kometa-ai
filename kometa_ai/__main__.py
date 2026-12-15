@@ -38,6 +38,11 @@ def signal_handler(sig, frame):
     terminate_requested = True
 
 
+def is_termination_requested() -> bool:
+    """Whether a termination signal has been received."""
+    return bool(terminate_requested)
+
+
 def setup_signal_handlers():
     """Set up signal handlers for graceful termination."""
     signal.signal(signal.SIGINT, signal_handler)
@@ -633,7 +638,7 @@ def run_scheduled_pipeline(args: argparse.Namespace) -> int:
             formatted_time = next_run_time.strftime("%Y-%m-%d %H:%M:%S")
             logger.info(
                 f"Entering scheduled mode, waiting until {formatted_time}")
-            sleep_until(next_run_time)
+            sleep_until(next_run_time, should_stop=is_termination_requested)
 
             if terminate_requested:
                 logger.info(
@@ -701,7 +706,7 @@ def run_scheduled_pipeline(args: argparse.Namespace) -> int:
                 logger.info(
                     f"Run skipped (another run in progress), waiting until "
                     f"{formatted_next}")
-                sleep_until(next_run_time)
+                sleep_until(next_run_time, should_stop=is_termination_requested)
                 if terminate_requested:
                     logger.info(
                         "Termination requested during schedule wait, exiting")
@@ -742,7 +747,7 @@ def run_scheduled_pipeline(args: argparse.Namespace) -> int:
             logger.info(
                 f"Run completed, waiting until next scheduled run at "
                 f"{formatted_next}")
-            sleep_until(next_run_time)
+            sleep_until(next_run_time, should_stop=is_termination_requested)
 
             if terminate_requested:
                 logger.info(

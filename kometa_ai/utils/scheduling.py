@@ -1,10 +1,12 @@
 import re
 import time
 import logging
-from typing import Tuple, Optional
+from typing import Callable, Optional, Tuple
 from datetime import datetime, timedelta
 
 logger = logging.getLogger(__name__)
+
+SLEEP_STEP_SECONDS = 1.0
 
 def parse_interval(interval_str: str) -> Tuple[int, str]:
     """Parse a time interval string into a value and unit.
@@ -126,17 +128,29 @@ def calculate_next_run_time(
     tomorrow_start = today_start + timedelta(days=1)
     return tomorrow_start
 
-def sleep_until(target_time: datetime) -> None:
-    """Sleep until the specified time.
+def sleep_until(
+    target_time: datetime,
+    should_stop: Optional[Callable[[], bool]] = None
+) -> None:
+    """Sleep until the specified time, or until asked to stop.
+
+    Sleeps in short steps because time.sleep() resumes after a signal handler
+    returns (PEP 475): one long sleep would ignore SIGTERM until the next
+    scheduled run, and the container would be SIGKILLed instead of exiting.
 
     Args:
         target_time: The time to sleep until
+        should_stop: Checked about once a second; returns early when true
     """
     now = datetime.now()
     if target_time <= now:
         logger.warning("Target time is in the past, not sleeping")
         return
 
-    sleep_seconds = (target_time - now).total_seconds()
-    logger.info(f"Sleeping until {target_time} ({sleep_seconds:.1f} seconds)")
-    time.sleep(sleep_seconds)
+    remaining = (target_time - now).total_seconds()
+    logger.info(f"Sleeping until {target_time} ({remaining:.1f} seconds)")
+    while remaining > 0:
+        if should_stop is not None and should_stop():
+            return
+        time.sleep(min(remaining, SLEEP_STEP_SECONDS))
+        remaining = (target_time - datetime.now()).total_seconds()
