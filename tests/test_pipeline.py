@@ -600,7 +600,8 @@ class TestEndToEndPipeline:
                 # Verify
                 assert result == 0
                 mock_calculate.assert_called_once()
-                mock_sleep.assert_called_once_with(next_run_time)
+                mock_sleep.assert_called_once_with(
+                    next_run_time, should_stop=main_module.is_termination_requested)
                 
     def test_tag_mismatch_detection_in_pipeline(self, test_env, monkeypatch, caplog):
         """Test that tag mismatches are detected and reported in the pipeline."""

@@ -1,3 +1,6 @@
+import signal
+import subprocess
+import sys
 import pytest
 import time
 from datetime import datetime, timedelta
@@ -192,6 +195,26 @@ class TestSchedulingUtils:
             # Should warn about past time
             mock_logger.warning.assert_called_once()
             assert "Target time is in the past" in mock_logger.warning.call_args[0][0]
+
+    def test_sleep_until_returns_early_on_sigterm(self):
+        """A real SIGTERM must end the wait, not just set a flag (PEP 475)."""
+        code = (
+            "from datetime import datetime, timedelta\n"
+            "import kometa_ai.__main__ as m\n"
+            "m.setup_signal_handlers()\n"
+            "print('ready', flush=True)\n"
+            "m.sleep_until(datetime.now() + timedelta(hours=1),"
+            " should_stop=m.is_termination_requested)\n"
+        )
+        proc = subprocess.Popen(
+            [sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+        try:
+            assert proc.stdout.readline().strip() == "ready"
+            proc.send_signal(signal.SIGTERM)
+            assert proc.wait(timeout=10) == 0
+        finally:
+            proc.kill()
+            proc.stdout.close()
 
 
 if __name__ == "__main__":
