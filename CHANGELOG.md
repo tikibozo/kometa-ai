@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.12](https://github.com/tikibozo/kometa-ai/compare/v0.5.11...v0.5.12) (2026-12-15)
+
+
+### Bug Fixes
+
+* exit promptly on SIGTERM while waiting for the next run ([#52](https://github.com/tikibozo/kometa-ai/issues/52)) ([2528ad4](https://github.com/tikibozo/kometa-ai/commit/2528ad45c24012c21d2695cf495e5e2841041a44))
+
 ## [0.5.11](https://github.com/tikibozo/kometa-ai/compare/v0.5.10...v0.5.11) (2026-10-18)
 
 
